@@ -90,6 +90,32 @@
         230,
         255
       ]
+    },
+    {
+      "id": "kyuto-dark",
+      "name": "Kyuto dark",
+      "status": "approved",
+      "builtin": true,
+      "light": "#6e4036",
+      "dark": "#1a0d10",
+      "hl": [
+        255,
+        176,
+        64
+      ]
+    },
+    {
+      "id": "kyuto-clean",
+      "name": "Kyuto clean",
+      "status": "approved",
+      "builtin": true,
+      "light": "#e7edf5",
+      "dark": "#1a2230",
+      "hl": [
+        90,
+        255,
+        220
+      ]
     }
   ],
   "pieces": [
@@ -114,7 +140,7 @@
       "name": "Ember glow",
       "status": "approved",
       "builtin": true,
-      "css": "drop-shadow(0 10px 8px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(255,120,30,.9))",
+      "css": "drop-shadow(0 12px 8px rgba(0,0,0,.62)) drop-shadow(0 0 16px rgba(255,140,40,.95))",
       "credit": "Colin M.L. Burnett pieces via python-chess (GPL-3.0+)"
     },
     {
@@ -199,7 +225,10 @@
       "ring": false,
       "flash": 0.0,
       "zoom": 1.0,
-      "shake": 0
+      "shake": 0,
+      "particles": 0,
+      "blur": 0,
+      "beat": 0
     },
     {
       "id": "phonk-punch",
@@ -208,14 +237,15 @@
       "builtin": true,
       "ring": true,
       "flash": 0.4,
-      "zoom": 1.2,
-      "shake": 24,
-      "particles": 1.0,
-      "blur": 5,
-      "beat": 0.55,
+      "zoom": 1.26,
+      "shake": 26,
+      "particles": 1.15,
+      "blur": 3.2,
+      "beat": 0.62,
       "accent": "#ffb020",
-      "vignette": 0.66,
-      "grain": 0.14
+      "vignette": 0.62,
+      "grain": 0.12,
+      "intensity": 1.45
     },
     {
       "id": "void-punch",
@@ -223,15 +253,16 @@
       "status": "approved",
       "builtin": true,
       "ring": true,
-      "flash": 0.38,
-      "zoom": 1.16,
+      "flash": 0.36,
+      "zoom": 1.18,
       "shake": 16,
       "particles": 0.85,
-      "blur": 4,
-      "beat": 0.4,
+      "blur": 3.5,
+      "beat": 0.45,
       "accent": "#7af6ff",
-      "vignette": 0.72,
-      "grain": 0.1
+      "vignette": 0.7,
+      "grain": 0.08,
+      "intensity": 1.2
     },
     {
       "id": "ice-strike",
@@ -239,15 +270,50 @@
       "status": "approved",
       "builtin": true,
       "ring": true,
-      "flash": 0.34,
-      "zoom": 1.12,
+      "flash": 0.32,
+      "zoom": 1.14,
       "shake": 10,
       "particles": 0.65,
       "blur": 2.5,
-      "beat": 0.28,
+      "beat": 0.3,
       "accent": "#eaf8ff",
-      "vignette": 0.5,
-      "grain": 0.05
+      "vignette": 0.48,
+      "grain": 0.04,
+      "intensity": 1.05
+    },
+    {
+      "id": "kyuto-ember",
+      "name": "Kyuto ember",
+      "status": "approved",
+      "builtin": true,
+      "ring": true,
+      "flash": 0.42,
+      "zoom": 1.3,
+      "shake": 30,
+      "particles": 1.2,
+      "blur": 4,
+      "beat": 0.7,
+      "accent": "#ffb020",
+      "vignette": 0.58,
+      "grain": 0.1,
+      "intensity": 1.55
+    },
+    {
+      "id": "kyuto-neon",
+      "name": "Kyuto neon",
+      "status": "approved",
+      "builtin": true,
+      "ring": true,
+      "flash": 0.3,
+      "zoom": 1.2,
+      "shake": 12,
+      "particles": 0.75,
+      "blur": 2,
+      "beat": 0.5,
+      "accent": "#5dffe6",
+      "vignette": 0.55,
+      "grain": 0.04,
+      "intensity": 1.25
     }
   ],
   "backgrounds": [
@@ -309,6 +375,15 @@
       "bg1": "#071018",
       "bg2": "#03070c",
       "glow": "#7fd4ff"
+    },
+    {
+      "id": "ink",
+      "name": "Ink",
+      "status": "approved",
+      "builtin": true,
+      "bg1": "#0c1018",
+      "bg2": "#05070c",
+      "glow": "#39f2d8"
     }
   ],
   "captions": [
@@ -430,6 +505,30 @@
       "effects": "ice-strike",
       "backgrounds": "frost",
       "captions": "ice-white"
+    },
+    {
+      "id": "kyuto-dark",
+      "name": "Kyuto dark",
+      "status": "approved",
+      "builtin": true,
+      "boards": "kyuto-dark",
+      "pieces": "cburnett-ember",
+      "badges": "big",
+      "effects": "kyuto-ember",
+      "backgrounds": "magma",
+      "captions": "impact-gold"
+    },
+    {
+      "id": "kyuto-neon",
+      "name": "Kyuto neon",
+      "status": "approved",
+      "builtin": true,
+      "boards": "kyuto-clean",
+      "pieces": "cburnett-void",
+      "badges": "big",
+      "effects": "kyuto-neon",
+      "backgrounds": "ink",
+      "captions": "neon"
     }
   ],
   "music": [
@@ -444,7 +543,8 @@
       "first_beat": 0.0,
       "drop": null,
       "credit": "",
-      "file": ""
+      "file": "",
+      "energy": "mid"
     },
     {
       "id": "metronome-128",
@@ -457,7 +557,8 @@
       "first_beat": 0.0,
       "drop": null,
       "credit": "",
-      "file": ""
+      "file": "",
+      "energy": "low"
     },
     {
       "id": "metronome-160",
@@ -470,7 +571,8 @@
       "first_beat": 0.0,
       "drop": null,
       "credit": "",
-      "file": ""
+      "file": "",
+      "energy": "high"
     },
     {
       "id": "aura-phonk-140",
@@ -499,6 +601,21 @@
       "energy": "high",
       "file": "assets/music/aura-rage-160.wav",
       "credit": "Original aggressive bed synthesized by scripts/make_demo_track.py. Replace with a track you have rights to before publishing."
+    },
+    {
+      "id": "aura-slow-100",
+      "name": "Aura slowed 100",
+      "status": "approved",
+      "builtin": true,
+      "artist": "Checkmate Aura Engine",
+      "source": "own",
+      "bpm": 100,
+      "first_beat": 0.0,
+      "drop": 9.6,
+      "energy": "high",
+      "style": "slowed",
+      "file": "assets/music/aura-slow-100.wav",
+      "credit": "Original slowed phonk-style bed synthesized by scripts/make_demo_track.py. Replace with a track you have rights to before publishing."
     },
     {
       "id": "your-licensed-phonk",

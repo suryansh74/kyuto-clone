@@ -31,6 +31,26 @@ def test_opera_climax_is_the_queen_sacrifice(rows):
     assert "known player" in scored["reasons"]
 
 
+def test_underpromotion_and_stalemate_outrank_a_quiet_move():
+    board = chess.Board("7k/4P3/8/8/8/8/8/4K3 w - - 0 1")
+    move = chess.Move.from_uci("e7e8n")
+    board.push(move)
+    promo = [{"ply": "1", "san": "e8=N", "uci": "e7e8n", "classification": "great", "side": "white",
+              "fen": board.fen(), "eval": "1.20", "move_number": "1."}]
+    stale = [{"ply": "1", "san": "Qb6", "uci": "b2b6", "classification": "great", "side": "white",
+              "fen": "k7/8/1Q6/8/8/8/8/7K b - - 0 1", "eval": "0.00", "move_number": "1."}]
+    quiet = [{"ply": "1", "san": "e4", "uci": "e2e4", "classification": "good", "side": "white",
+              "fen": chess.Board().fen(), "eval": "0.20", "move_number": "1."}]
+    headers = {"White": "Anon", "Black": "Anon"}
+    under = score_game(promo, headers)
+    trick = score_game(stale, headers)
+    plain = score_game(quiet, headers)
+    assert under["climax_ply"] == 1 and "underpromotion" in under["reasons"]
+    assert trick["reasons"].count("stalemate") == 1
+    assert under["edit_score"] > plain["edit_score"]
+    assert trick["edit_score"] > plain["edit_score"]
+
+
 def test_quiet_game_scores_below_the_opera(rows):
     board = chess.Board()
     quiet_rows = []

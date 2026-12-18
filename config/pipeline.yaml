@@ -5,7 +5,8 @@ approval_gate: false
 top_k: 1
 target_seconds: 20
 min_seconds: 15
-max_seconds: 42
+max_seconds: 35
+llm: false             # true allows one optional Groq hook rewrite; AURA_USE_LLM=0 forces this off
 depth: 10
 analyzer: auto          # auto | local | api
 stockfish: stockfish

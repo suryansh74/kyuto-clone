@@ -17,8 +17,8 @@ html,body{margin:0;padding:0;background:#000;overflow:hidden}
 #vs{margin-top:6px;font-size:28px;letter-spacing:3px;opacity:.7}
 .cap{position:absolute;left:40px;width:1000px;text-align:center;white-space:pre;line-height:1.02;
   paint-order:stroke fill;-webkit-text-stroke:14px #000;letter-spacing:1px}
-#ticker{left:0;width:1080px;top:1472px;text-align:center;font-size:64px;letter-spacing:1px;color:#fff;
-  -webkit-text-stroke:8px #000;paint-order:stroke fill}
+#ticker{left:0;width:1080px;top:1472px;text-align:center;font-size:72px;letter-spacing:1px;color:#fff;
+  -webkit-text-stroke:10px #000;paint-order:stroke fill}
 #footer{left:0;width:1080px;top:1768px;text-align:center;color:rgba(255,255,255,.72);
   font-family:"DejaVu Sans",sans-serif;font-weight:700;font-size:32px;letter-spacing:.5px}
 #mark{left:0;width:1080px;top:1636px;text-align:center;font-size:42px;letter-spacing:7px;color:rgba(255,255,255,.92);
@@ -118,26 +118,37 @@ function setScene(scene,pieces){
   mark.style.display=mark.textContent?"block":"none";
   evalWrap.style.left="28px";evalWrap.style.top=SC.by+"px";evalWrap.style.height=(SQ*8)+"px";
   evalWrap.style.background="#161616";
+  world.appendChild(evalWrap);world.appendChild(evalLab);
   grainEl.style.opacity=String(fx.grain!=null?fx.grain:0.08);
   vigEl.style.background=`radial-gradient(ellipse at 50% 46%, transparent 42%, rgba(0,0,0,${(fx.vignette!=null?fx.vignette:0.5).toFixed(3)}) 100%)`;
   render(0);
 }
 function piecePose(p,t){
-  let x=SC.square_xy[p.start][0], y=SC.square_xy[p.start][1], sym=p.sym, lift=0, sc=1, blur=0;
+  const intense=((SC.effects&&SC.effects.intensity)||1);
+  let x=SC.square_xy[p.start][0], y=SC.square_xy[p.start][1], sym=p.sym, lift=0, sc=1, blur=0, squash=1, landed=null;
   for(const s of p.segs){
-    if(t>=s.t1){[x,y]=SC.square_xy[s.to]}
+    if(t>=s.t1){[x,y]=SC.square_xy[s.to];landed=s}
     else if(t>=s.t0){
-      const u=clamp01((t-s.t0)/(s.t1-s.t0)), e=easeOutCubic(u);
+      const u=clamp01((t-s.t0)/(s.t1-s.t0));
+      const e=1-Math.pow(1-u, s.climax?2.6:2.1);
       const a=SC.square_xy[s.from], b=SC.square_xy[s.to];
       x=a[0]+(b[0]-a[0])*e; y=a[1]+(b[1]-a[1])*e;
-      const arc=Math.sin(Math.PI*u), punch=s.climax?1.6:1;
-      lift=arc*18*punch; sc=1+arc*0.08*punch;
+      const arc=Math.sin(Math.PI*Math.pow(u,0.82));
+      const punch=s.climax?(1.15+0.85*intense):1;
+      lift=arc*(s.climax?36:15)*punch; sc=1+arc*(s.climax?0.16:0.06)*Math.min(intense,1.6);
       const br=(SC.effects&&SC.effects.blur)||0;
       if(br&&s.climax) blur=br*Math.sin(Math.PI*u);
     }
   }
+  if(landed && t<landed.t1+0.16){
+    const u=clamp01((t-landed.t1)/0.16);
+    const amp=(landed.climax?11:5)*Math.min(intense,1.5);
+    lift+=Math.sin(u*Math.PI)*(1-u)*amp;
+    squash=1-Math.sin(u*Math.PI)*(landed.climax?0.16:0.07)*Math.min(intense,1.5);
+    sc*=1+ (landed.climax?0.06:0.02)*(1-u);
+  }
   if(p.promo&&t>=p.promo.t)sym=p.promo.sym;
-  return {x,y,sym,vis:p.vanish==null||t<p.vanish,sc,lift,blur};
+  return {x,y,sym,vis:p.vanish==null||t<p.vanish,sc,lift,blur,squash};
 }
 function drawArrow(from,to,color,width,alpha){
   const [x1,y1]=center(from),[x2,y2]=center(to);
@@ -158,9 +169,10 @@ function drawArrow(from,to,color,width,alpha){
 function ringAt(el,t,t0,dur,sq,color){
   const u=(t-t0)/dur;
   if(!(SC.effects&&SC.effects.ring)||u<0||u>1){el.style.display="none";return}
-  const [x,y]=center(sq), rad=SC.sq*(0.35+2.15*easeOutCubic(u));
+  const intense=((SC.effects&&SC.effects.intensity)||1);
+  const [x,y]=center(sq), rad=SC.sq*(0.28+2.35*easeOutCubic(u))*Math.min(1.15,0.9+0.15*intense);
   Object.assign(el.style,{display:"block",left:(x-rad)+"px",top:(y-rad)+"px",width:(rad*2)+"px",height:(rad*2)+"px",
-    border:`8px solid ${rgb(color)}`,opacity:String(1-u),boxShadow:`0 0 18px ${rgb(color)}`});
+    border:`${Math.round(8*Math.min(intense,1.4))}px solid ${rgb(color)}`,opacity:String(1-u),boxShadow:`0 0 ${Math.round(18*intense)}px ${rgb(color)}`});
 }
 function evalFrac(ev){
   if(ev==null||ev==="")return 0.5;
@@ -171,7 +183,8 @@ function evalFrac(ev){
 }
 function burst(){
   pctx.clearRect(0,0,1080,1920);
-  const n=Math.round(26*((SC.effects&&SC.effects.particles)||0));
+  const intense=((SC.effects&&SC.effects.intensity)||1);
+  const n=Math.round(22*((SC.effects&&SC.effects.particles)||0)*Math.min(intense,1.35));
   if(!n)return;
   const accent=(SC.effects&&SC.effects.accent)||"#fff";
   for(const mark of (SC.impact_marks||[])){
@@ -211,7 +224,9 @@ function render(t){
     e.img.style.display=pose.vis?"block":"none";
     e.sh.style.display=pose.vis?"block":"none";
     if(!pose.vis)return;
-    e.img.style.transform=`translate(${pose.x}px,${pose.y-pose.lift}px) scale(${pose.sc})`;
+    const sy=pose.squash||1, sx=pose.sc*(2-sy);
+    e.img.style.transformOrigin="50% 86%";
+    e.img.style.transform=`translate(${pose.x}px,${pose.y-pose.lift}px) scale(${sx.toFixed(3)},${(pose.sc*sy).toFixed(3)})`;
     const base=SC.piece_css||"";
     e.img.style.filter=pose.blur>0.3?`${base} blur(${pose.blur.toFixed(1)}px)`:(base||"none");
     e.sh.style.opacity=String(0.35+pose.lift/80);
@@ -249,14 +264,17 @@ function render(t){
     else z=c.zoom-(c.zoom-1)*easeOutCubic((t-c.t1)/c.t_out);
   }
   let tf="";
-  const sh=fx.shake||0, su=(t-SC.climax_t)/0.42;
+  const sh=(fx.shake||0)*Math.min(fx.intensity||1,1.6), su=(t-SC.climax_t)/0.48;
   if(sh>0&&su>=0&&su<=1){
     const d=(1-su)*sh;
     tf+=`translate(${(d*(Math.sin(t*90)+0.4*Math.sin(t*150))).toFixed(1)}px,${(d*(Math.cos(t*76)+0.35*Math.sin(t*124))).toFixed(1)}px) `;
   }
   if(z>1.001){
     const [fx0,fy0]=SC.square_xy[c.focus], fx1=fx0+SQ/2, fy1=fy0+SQ/2, cw=SC.w/z, ch=SC.h/z;
-    const x0=Math.min(Math.max(fx1-(fx1/SC.w)*cw,0),SC.w-cw), y0=Math.min(Math.max(fy1-(fy1/SC.h)*ch,0),SC.h-ch);
+    const x0=Math.min(Math.max(fx1-(fx1/SC.w)*cw,0),SC.w-cw);
+    let y0=Math.min(Math.max(fy1-(fy1/SC.h)*ch,0),SC.h-ch);
+    const minY0=SC.by+SQ*8-1410/z;
+    if(y0<minY0) y0=Math.min(minY0, SC.h-ch);
     tf+=`scale(${z}) translate(${-x0}px,${-y0}px)`;
   }
   world.style.transform=tf||"none";
@@ -269,7 +287,7 @@ function render(t){
     const e=capEls[i];
     if(t<cp.t0||t>cp.t1){e.style.display="none";return}
     const ain=clamp01((t-cp.t0)/0.16), aout=clamp01((cp.t1-t)/0.18);
-    const s=0.72+0.28*easeOutBack(ain), size=Math.round((cp.size||80)*s);
+    const s=0.58+0.42*easeOutBack(ain), size=Math.round((cp.size||80)*s);
     const nl=(cp.lines||[cp.text]).length, mid=cp.place==="mid"||(!cp.place&&cp.size>=110);
     e.style.display="block";e.style.fontSize=size+"px";
     e.style.top=(mid?SC.h*0.34-size*1.02*nl/2:176)+"px";

@@ -96,6 +96,12 @@ def moment_score(rows: list[dict], headers: dict, ply: int) -> tuple[float, dict
     score = {"brilliant": 50, "great": 24, "best": 8, "excellent": 4}.get(cls, 0)
     if facts.get("sacrifice"):
         score += 20 + min(30, abs(int(facts["sacrifice"]["net"])) * 4)
+    if facts.get("underpromotion"):
+        score += 62
+    elif facts.get("promotion"):
+        score += 16
+    if facts.get("stalemate"):
+        score += 40
     if facts.get("mate_in"):
         score += 24
     san = str(r.get("san") or "")
@@ -136,8 +142,29 @@ def score_game(rows: list[dict], headers: dict) -> dict:
     elif sac:
         unique += 4
         reasons.append(f"{sac.get('piece', '').lower()} sacrifice")
+    if best_facts.get("underpromotion"):
+        unique += 16
+        reasons.append("underpromotion")
+    elif best_facts.get("promotion"):
+        unique += 6
+        reasons.append("promotion")
+    if best_facts.get("stalemate"):
+        unique += 14
+        reasons.append("stalemate")
     if best_facts.get("mate_in"):
         reasons.append(f"mate in {best_facts['mate_in']}")
+    plies = len(rows)
+    if plies <= 40:
+        unique += 8
+        reasons.append("short game")
+    elif plies > 80:
+        unique -= 14
+        reasons.append("long game")
+    if best_ply <= 36:
+        unique += 4
+    elif best_ply > 70:
+        unique -= 8
+        reasons.append("late tactic")
     if n_brill:
         reasons.append(f"{n_brill} brilliant")
     if streak >= 3:
@@ -157,6 +184,10 @@ def score_game(rows: list[dict], headers: dict) -> dict:
         "components": {
             "brilliants": n_brill, "greats": n_great, "eval_swing": round(swing, 2),
             "king_hunt": streak, "visual": visual, "famous": famous, "moment": round(best_s, 2),
+            "underpromotion": int(bool(best_facts.get("underpromotion"))),
+            "promotion": int(bool(best_facts.get("promotion"))),
+            "stalemate": int(bool(best_facts.get("stalemate"))),
+            "plies": len(rows),
         },
         "reasons": reasons,
     }

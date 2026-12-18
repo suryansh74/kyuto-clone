@@ -226,6 +226,7 @@ def render_game(gid: str, cfg: dict, *, force: bool = False, pack: str | None = 
         pack=None if pack_cfg in ("", "auto", None) else pack_cfg,
         music=music,
         fps=int((cfg.get("render") or {}).get("fps", 30)),
+        use_llm=bool(cfg.get("llm", False)),
     )
     for warning in decision["warnings"]:
         log.warning("%s: %s", gid, warning)

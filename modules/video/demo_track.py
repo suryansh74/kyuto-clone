@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TRACKS = (
     {"file": "assets/music/aura-phonk-140.wav", "bpm": 140, "drop": 12.0, "seconds": 36},
     {"file": "assets/music/aura-rage-160.wav", "bpm": 160, "drop": 9.0, "seconds": 32},
+    {"file": "assets/music/aura-slow-100.wav", "bpm": 100, "drop": 9.6, "seconds": 32, "half": True},
 )
 
 
@@ -49,12 +50,12 @@ def _add(buf: np.ndarray, start: int, sig: np.ndarray, gain: float) -> None:
     buf[start:start + len(seg)] += gain * seg
 
 
-def render_bed(bpm: float, drop: float, seconds: float, seed: int = 7) -> np.ndarray:
+def render_bed(bpm: float, drop: float, seconds: float, seed: int = 7, half: bool = False) -> np.ndarray:
     n = int(seconds * SR)
     out = np.zeros(n, dtype=np.float64)
     beat = 60.0 / bpm
     hat, clap, kick = _hat(seed), _clap(seed + 3), _kick()
-    bass_freq = 55 if bpm < 150 else 49
+    bass_freq = 42 if half else (55 if bpm < 150 else 49)
     # One bass pulse per beat, ducked by the kick.
     pulse_n = int(beat * 0.85 * SR)
     t = np.arange(pulse_n) / SR
@@ -65,11 +66,14 @@ def render_bed(bpm: float, drop: float, seconds: float, seed: int = 7) -> np.nda
         at = i * beat
         sample = int(at * SR)
         after = at >= drop - 1e-6
-        _add(out, sample, kick, 0.95 if after else 0.45)
+        downbeat = (not half) or i % 2 == 0
+        _add(out, sample, kick, (0.95 if after else 0.45) if downbeat else 0.22)
         _add(out, sample + int(beat * 0.5 * SR), hat, 0.16 if after else 0.07)
-        if i % 2 == 1:
+        if half and downbeat:
+            _add(out, sample, clap, 0.62 if after else 0.16)
+        elif not half and i % 2 == 1:
             _add(out, sample, clap, 0.55 if after else 0.12)
-        _add(out, sample, bass, 0.55 if after else 0.16)
+        _add(out, sample, bass, (0.62 if after else 0.18) if downbeat else 0.08)
         i += 1
     # Noise riser into the drop.
     rise_n = int(1.6 * SR)
@@ -101,7 +105,8 @@ def ensure_demo_tracks(force: bool = False) -> list[Path]:
         if path.is_file() and not force:
             written.append(path)
             continue
-        samples = render_bed(spec["bpm"], spec["drop"], spec["seconds"], seed=int(spec["bpm"]))
+        samples = render_bed(spec["bpm"], spec["drop"], spec["seconds"], seed=int(spec["bpm"]),
+                             half=bool(spec.get("half")))
         write_wav(path, samples)
         written.append(path)
     return written

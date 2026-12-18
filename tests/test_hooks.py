@@ -34,6 +34,16 @@ def test_an_even_trade_is_not_a_sacrifice(rows):
     assert f["san"] == "Bxf3" and f["sacrifice"] is None
 
 
+def test_underpromotion_hook_leads(rows):
+    f = facts(rows, 1)
+    f["underpromotion"] = True
+    f["promotion"] = "KNIGHT"
+    f["piece"] = "PAWN"
+    texts = [o["text"] for o in hooks.options(f)]
+    assert texts[0] == "RAREST UNDERPROMOTION"
+    assert "NOTHING CAN STOP THE PAWN" in texts
+
+
 def test_no_false_claims_on_a_quiet_move(rows):
     f = facts(rows, 1)
     assert f["sacrifice"] is None and f["mate_in"] is None

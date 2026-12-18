@@ -18,8 +18,8 @@ SQ = 116
 BOARD = SQ * 8
 BX, BY = (W - BOARD) // 2, 430
 FPS = 30
-MOVE_DUR = 0.25
-CLIMAX_DUR = 0.32
+MOVE_DUR = 0.20
+CLIMAX_DUR = 0.36
 MAX_BEFORE, MAX_AFTER = 40, 20
 
 
@@ -186,13 +186,13 @@ def build(rows: list[dict], headers: dict, game_id: str, cfg: dict, reg: dict) -
     particles = float(fx.get("particles") or 0)
     captions, flashes = [], []
     if hook_text and ct - 0.2 > 0.5:
-        captions.append({"text": hook_text, "lines": wrap(hook_text), "t0": 0.15, "t1": round(ct - 0.05, 4),
-                         "size": 78, "place": "top"})
+        captions.append({"text": hook_text, "lines": wrap(hook_text, 18), "t0": 0.12, "t1": round(ct - 0.05, 4),
+                         "size": 88, "place": "top"})
     elif hook_text:
         warnings.append("The hook is not shown: the climax comes too early for a caption (add plies before it).")
     post = POST_CAPTION.get(climax_row["classification"], climax_row["classification"].upper() + "!")
-    captions.append({"text": post, "lines": [post], "t0": round(ct, 4), "t1": round(ct + 1.5, 4), "size": 120,
-                     "place": "mid", "color": CLS_COLORS.get(climax_row["classification"], "#ffffff")})
+    captions.append({"text": post, "lines": [post], "t0": round(max(0.0, ct - 0.04), 4), "t1": round(ct + 1.55, 4),
+                     "size": 132, "place": "mid", "color": CLS_COLORS.get(climax_row["classification"], "#ffffff")})
     if particles >= 0.5 and fx["flash"] > 0 and ct > 0.8:
         flashes.append({"t": 0.04, "dur": 0.16, "strength": min(0.34, float(fx["flash"])), "color": accent})
     if fx["flash"] > 0:
@@ -202,8 +202,8 @@ def build(rows: list[dict], headers: dict, game_id: str, cfg: dict, reg: dict) -
     is_mate = last["san"].endswith("#")
     mate_hit = is_mate and last_arrive > ct + 0.2
     if mate_hit:
-        captions.append({"text": "CHECKMATE", "lines": ["CHECKMATE"], "t0": round(last_arrive, 4), "t1": round(duration, 4),
-                         "size": 120, "place": "mid", "color": "#ffffff"})
+        captions.append({"text": "CHECKMATE", "lines": ["CHECKMATE"], "t0": round(max(0.0, last_arrive - 0.04), 4),
+                         "t1": round(duration, 4), "size": 132, "place": "mid", "color": "#ffffff"})
         if fx["flash"] > 0:
             flashes.append({"t": round(last_arrive, 4), "dur": 0.35, "strength": fx["flash"] * 0.8, "color": [255, 255, 255]})
     for extra in cfg.get("extra_captions") or []:
@@ -236,7 +236,8 @@ def build(rows: list[dict], headers: dict, game_id: str, cfg: dict, reg: dict) -
         "effects": {"ring": fx["ring"], "zoom": fx["zoom"], "shake": fx["shake"],
                     "particles": particles, "blur": float(fx.get("blur") or 0), "beat": float(fx.get("beat") or 0),
                     "vignette": float(fx.get("vignette") or 0.45), "grain": float(fx.get("grain") or 0.08),
-                    "accent": fx.get("accent") or "#7ffcff"},
+                    "accent": fx.get("accent") or "#7ffcff",
+                    "intensity": float(fx.get("intensity") or 1)},
         "caption_style": {"color": cp["color"], "stroke": cp["stroke"], "glow": cp["glow"]},
         "cls_colors": CLS_COLORS, "cls_text": CLS_TEXT,
         "players": players,

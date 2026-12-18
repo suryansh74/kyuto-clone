@@ -1,4 +1,4 @@
-"""Pick how many plies to show so the Short lands between 15 and 45 seconds and the drop still fits."""
+"""Pick how many plies to show so the Short lands in the 15–35s band and the drop still fits."""
 
 from modules.video.scene import MAX_AFTER, MAX_BEFORE, timeline
 
@@ -11,10 +11,10 @@ def choose_window(n_plies: int, climax_ply: int, bpm: float, drop, *, target: fl
 
     def search(drop_limit):
         found, key_best = None, None
-        for pace in (2, 1):
+        for pace in (1, 2):
             for before in range(0, max_before + 1):
                 for after in range(0, max_after + 1):
-                    for tail in range(3, 17):
+                    for tail in range(3, 21):
                         tl = timeline(before, after, pace, bpm, tail)
                         dur = tl["duration"]
                         ct = tl["climax_beat"] * tl["beat"]
@@ -24,13 +24,18 @@ def choose_window(n_plies: int, climax_ply: int, bpm: float, drop, *, target: fl
                             continue
                         in_range = min_s - 0.05 <= dur <= max_s + 0.05
                         hook_ok = ct > 0.9 or before == 0
+                        span = before + after + 1
+                        # 8–20 plies reads as a tactic, not a recap. Pace 1 keeps the setup moving.
+                        span_pen = 0 if 8 <= span <= 20 else min(12, abs(span - 12))
                         key = (
                             0 if in_range else 1,
                             0 if hook_ok else 1,
+                            0 if dur <= 35 else 1,
+                            span_pen,
                             round(abs(dur - target), 1),
-                            0 if pace == 2 else 1,
-                            -min(after, 6),
-                            abs(before - 8),
+                            0 if pace == 1 else 1,
+                            tail if tail <= 12 else 12 + (tail - 12) * 2,
+                            -min(after, 4),
                         )
                         if key_best is None or key < key_best:
                             key_best = key

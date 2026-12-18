@@ -15,15 +15,21 @@ def _short(name: str, limit: int = 32) -> str:
 def title(headers: dict, facts: dict) -> str:
     white = _short(headers.get("White"), 24)
     sac, mate = facts.get("sacrifice"), facts.get("mate_in")
-    if sac and mate:
-        text = f"{white} sacrifices the {sac['piece'].lower()}. Mate in {mate}"
+    if facts.get("underpromotion"):
+        text = f"Rarest underpromotion. {white} ♟️"
+    elif facts.get("stalemate"):
+        text = f"The stalemate trick. {white} ♟️"
+    elif facts.get("promotion") and mate:
+        text = f"Anything for a checkmate. {white} 🔥"
+    elif sac and mate:
+        text = f"{white} sacrifices the {sac['piece'].lower()}. Mate in {mate} 🔥"
     elif sac:
         kind = "exchange" if sac.get("kind") == "exchange" else f"the {sac['piece'].lower()}"
-        text = f"{white} plays the {kind} sacrifice" if sac.get("kind") == "exchange" else f"{white} sacrifices {kind}"
+        text = f"{white} plays the {kind} sacrifice" if sac.get("kind") == "exchange" else f"{white} sacrifices {kind} 🔥"
     elif mate:
-        text = f"{white} finds mate in {mate}"
+        text = f"{white} finds mate in {mate} 🔥"
     elif facts.get("cls") == "brilliant":
-        text = f"{white} finds a brilliant move"
+        text = f"{white} finds a brilliant move 🔥"
     else:
         text = f"{white} vs {_short(headers.get('Black'), 24)}"
     return text[:70]
@@ -37,6 +43,13 @@ def tags(headers: dict, facts: dict) -> list[str]:
         out.append("chess sacrifice")
     if facts.get("mate_in"):
         out.append("checkmate")
+    if facts.get("underpromotion"):
+        out.append("underpromotion")
+        out.append("rarest chess move")
+    elif facts.get("promotion"):
+        out.append("pawn promotion")
+    if facts.get("stalemate"):
+        out.append("stalemate")
     for key in ("White", "Black"):
         part = str(headers.get(key) or "").split(",")[0].strip()
         if part and len(part) <= 24 and part.lower() not in ("unknown", "white", "black"):
@@ -72,6 +85,13 @@ def description(*, headers: dict, facts: dict, game_id: str, hook: str, pgn: str
         hook or "A brilliant moment from the game.",
         "",
         f"Impact move: {facts.get('move_number', '')} {moment} ({facts.get('cls', '')})".strip(),
+        "Move analysis: " + ", ".join(bit for bit in (
+            facts.get("cls") or "",
+            f"eval {facts['eval']}" if facts.get("eval") else "",
+            "underpromotion" if facts.get("underpromotion") else "",
+            "promotion" if facts.get("promotion") and not facts.get("underpromotion") else "",
+            "stalemate" if facts.get("stalemate") else "",
+        ) if bit) + ". The PGN below is the full game.",
     ]
     if sac:
         lines.append(f"Material: {sac['kind']} of the {sac['piece'].lower()} (net {sac['net']}), taken from the moves that were played.")

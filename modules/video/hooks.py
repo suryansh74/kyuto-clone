@@ -44,7 +44,9 @@ def climax_facts(rows: list[dict], headers: dict, ply: int) -> dict:
     san = r["san"]
     facts = {"ply": ply, "san": san, "side": side, "cls": r["classification"],
              "piece": PIECE_NAMES.get(san[0], "PAWN"), "sacrifice": None, "mate_in": None,
-             "elo": None, "opening": None, "who": side.upper(), "move_number": r.get("move_number", "")}
+             "elo": None, "opening": None, "who": side.upper(), "move_number": r.get("move_number", ""),
+             "promotion": None, "underpromotion": False, "stalemate": False,
+             "eval": str(r.get("eval") or "")}
 
     # sacrifice = what the GAME shows: the mover gave up more material than the move itself won,
     # because the opponent's actual reply captured one of the mover's pieces
@@ -68,6 +70,15 @@ def climax_facts(rows: list[dict], headers: dict, ply: int) -> dict:
                                           "label": "EXCHANGE" if exchange else name}
     except Exception:
         pass
+
+    if "=" in san:
+        letter = san.split("=", 1)[1][:1].upper()
+        facts["promotion"] = {"Q": "QUEEN", "R": "ROOK", "B": "BISHOP", "N": "KNIGHT"}.get(letter)
+        facts["underpromotion"] = bool(facts["promotion"] and facts["promotion"] != "QUEEN")
+    try:
+        facts["stalemate"] = chess.Board(r["fen"]).is_stalemate()
+    except Exception:
+        facts["stalemate"] = False
 
     ev = str(r.get("eval", ""))
     if ev.startswith("#"):
@@ -98,6 +109,15 @@ def options(facts: dict) -> list[dict]:
         out.append({"id": id_, "kind": kind, "text": text.upper(), "uses": uses})
 
     uses_sac = [f"{sac['kind']}: {sac['piece'].lower()} (net {sac['net']})"] if sac else []
+    # Rare motifs lead. A plain queen-sac mate still leads with sac-mate, which the
+    # scene tests lock as the default Opera Game hook.
+    if facts.get("underpromotion"):
+        add("rare-under", "fact", "RAREST UNDERPROMOTION", ["underpromotion"])
+        add("pawn-run", "fact", "NOTHING CAN STOP THE PAWN", ["underpromotion"])
+    if facts.get("stalemate"):
+        add("stale", "fact", "THE STALEMATE TRICK", ["stalemate"])
+    if facts.get("promotion") and mate and not facts.get("underpromotion"):
+        add("promo-mate", "fact", "ANYTHING FOR A CHECKMATE", [f"mate in {mate}", "promotion"])
     if sac and mate:
         add("sac-mate", "fact", f"{sac['label']} SACRIFICE. MATE IN {mate}!", uses_sac + [f"mate in {mate}"])
     if sac:
@@ -133,6 +153,8 @@ def validate_idea(text: str, facts: dict) -> str | None:
     if facts.get("sacrifice") is None and "SAC" in t:
         return None                                     # do not claim a sacrifice that is not there
     pieces_ok = {facts.get("piece")} | ({facts["sacrifice"]["piece"]} if facts.get("sacrifice") else set())
+    if facts.get("promotion"):
+        pieces_ok.add(facts["promotion"])
     for name in ("QUEEN", "ROOK", "BISHOP", "KNIGHT", "PAWN", "KING"):
         if re.search(rf"\b{name}S?\b", t) and name not in pieces_ok:
             return None                                 # a piece that has nothing to do with this move

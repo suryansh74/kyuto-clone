@@ -19,12 +19,28 @@ def _file_ok(track: dict) -> bool:
 
 
 def pick_pack(facts: dict, components: dict) -> str:
+    if facts.get("underpromotion"):
+        return "kyuto-neon"
+    if facts.get("stalemate"):
+        return "kyuto-dark"
     piece = (facts.get("sacrifice") or {}).get("piece")
     if piece in ("QUEEN", "ROOK") or facts.get("mate_in"):
         return "phonk-ember"
     if components.get("king_hunt", 0) >= 3:
         return "void-neon"
     return "ice-strike"
+
+
+def _use_llm(flag: bool | None) -> bool:
+    """Config `llm: false` and AURA_USE_LLM=0 both keep the run fully local."""
+    env = os.environ.get("AURA_USE_LLM", "").strip().lower()
+    if env in {"0", "false", "off", "no"}:
+        return False
+    if flag is False:
+        return False
+    if flag is True:
+        return True
+    return env == "1"
 
 
 def _tracks(reg: dict, allow_synth: bool) -> list[dict]:
@@ -39,27 +55,29 @@ def _tracks(reg: dict, allow_synth: bool) -> list[dict]:
 
 
 def decide(rows: list[dict], headers: dict, game_id: str, reg: dict, pgn: str, *,
-           target: float = 20.0, min_s: float = 15.0, max_s: float = 42.0, allow_synth: bool = True,
-           pack: str | None = None, music: str | None = None, fps: int = 30) -> dict:
-    """Rule-based edit decision. Set AURA_USE_LLM=1 to let hooks.llm_ideas replace the hook text."""
+           target: float = 20.0, min_s: float = 15.0, max_s: float = 35.0, allow_synth: bool = True,
+           pack: str | None = None, music: str | None = None, fps: int = 30,
+           use_llm: bool | None = None) -> dict:
+    """Rule-based edit decision. LLM hook rewrites run only when use_llm is true (or AURA_USE_LLM=1 and use_llm is unset)."""
     scored = score_game(rows, headers)
     facts = scored["facts"]
     warnings: list[str] = []
     chosen_pack = pack or pick_pack(facts, scored["components"])
-    pool = _tracks(reg, allow_synth)
-    if music:
-        forced = registry.get(reg, "music", music)
-        pool = [forced] + [t for t in pool if t["id"] != forced["id"]]
+    pool = [registry.get(reg, "music", music)] if music else _tracks(reg, allow_synth)
     best = None
     best_key = None
     for track in pool:
         drop = None if track.get("source") == "test" else track.get("drop")
         window = choose_window(len(rows), scored["climax_ply"], float(track["bpm"]), drop,
                                target=target, min_s=min_s, max_s=max_s)
+        want_slow = len(rows) <= 48 or bool(
+            facts.get("underpromotion") or facts.get("promotion") or facts.get("stalemate"))
+        slowed = (track.get("style") or "") == "slowed"
         key = (
             0 if window["in_range"] else 1,
             0 if not window.get("relaxed_drop") else 1,
             0 if track.get("source") != "test" else 1,
+            0 if slowed == want_slow else 1,
             abs(window["duration"] - target),
         )
         if best_key is None or key < best_key:
@@ -79,7 +97,7 @@ def decide(rows: list[dict], headers: dict, game_id: str, reg: dict, pgn: str, *
     options = hooks.options(facts)
     hook_id = options[0]["id"] if options else ""
     hook_text = options[0]["text"] if options else ""
-    if os.environ.get("AURA_USE_LLM") == "1":
+    if _use_llm(use_llm):
         try:
             ideas = hooks.llm_ideas(facts)
             if ideas:

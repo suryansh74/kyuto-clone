@@ -8,17 +8,17 @@ Python, ffmpeg, and headless Chromium draw every frame. No video-generation API.
 
 - Games collected from Lichess users, explicit game ids, or the optional Kaggle CSV.
 - Full Stockfish analysis. The WintrChess analyzer (Docker) is used when it is running; otherwise a local classifier labels brilliant, great, best, book, blunder, and the rest.
-- An edit score (sacrifice, eval swing, king hunt, names, visual drama) that picks the impact move and a 15–45s window.
-- Template title, hook, description (PGN + music credit + piece credit), and tags. Set `AURA_USE_LLM=1` only if you want Groq to reword the hook; invented numbers are rejected.
+- An edit score that prefers short tactics: underpromotions, promotions, stalemate tricks, sacrifices, eval swings, and king hunts. The cut targets 15–35 seconds.
+- Template title, hook, description (full PGN, move analysis, music credit, Lichess link), and tags. LLM rewrites stay off unless `llm: true` is set. `AURA_USE_LLM=0` forces them off.
 - A 1080×1920 scene: piece lift, arrows, shockwave, particles, flash, shake, zoom punch, eval bar, and captions slammed to the beat.
-- Three high-energy packs: `phonk-ember`, `void-neon`, `ice-strike`, plus the original packs.
+- High-energy packs: `phonk-ember`, `kyuto-dark`, `kyuto-neon`, `void-neon`, `ice-strike`, plus the original packs. Each pack has an `intensity` value that scales shake, zoom, and the piece slam.
 - MP4 plus `metadata.json` in `outputs/videos/`. `modules/publish/youtube.py` is the upload placeholder.
 
 ## Setup
 
 ```bash
-git clone https://github.com/suryansh74/checkmate-aura-engine.git
-cd checkmate-aura-engine
+git clone https://github.com/suryansh74/kyuto-clone.git
+cd kyuto-clone
 ./setup.sh && source .venv/bin/activate
 # ffmpeg and stockfish must be on PATH
 python scripts/make_demo_track.py          # original test beds in assets/music/
@@ -50,7 +50,7 @@ python -m modules.pipeline.run demo
 
 Output: `outputs/videos/demo-opera/short.mp4` and `metadata.json`.
 
-The demo uses `phonk-ember` and `assets/music/aura-phonk-140.wav`. That file is an original synthetic bed (kick, hat, bass, a drop at 12.0s). It is there so the pipeline runs offline. Swap it for a track you have rights to before you publish.
+The demo uses `phonk-ember` and `assets/music/aura-phonk-140.wav`. That file is an original synthetic bed (kick, hat, bass, a drop at 12.0s). `aura-slow-100.wav` is a slowed, half-time bed at 100 BPM with the drop at 9.6s. Short games prefer that slowed entry when the file is on disk. Both beds are for local testing. Swap them for a track you have rights to before you publish.
 
 ## Autonomous run
 
@@ -67,6 +67,21 @@ sources:
   dataset_limit: 5
 approval_gate: false    # true = write candidates and stop
 top_k: 1
+llm: false              # fully local. true = one optional hook rewrite
+```
+
+## Fully local, low-LLM mode
+
+This is the default. Scoring, windowing, titles, and hooks are templates. No model is called.
+
+- Leave `llm: false` in `config/pipeline.yaml`.
+- `AURA_USE_LLM=0` turns the rewrite off even if the yaml says `true`.
+- Set `llm: true` and `GROQ_API_KEY` only when you want one short hook rewrite. The rewrite is rejected if it invents a mate, a sacrifice, a rating, or a piece.
+
+Overnight batch:
+
+```bash
+python -m modules.pipeline.run auto --config config/pipeline.yaml
 ```
 
 Then:
@@ -102,7 +117,7 @@ Logs: `outputs/pipeline/pipeline.log`. State: `outputs/pipeline/state.json`.
 
 Every move arrives on a beat. The impact move is placed on the track's `drop` when that drop is late enough for a 15s cut; otherwise the log says the drop was relaxed.
 
-Registry fields on each track: `bpm`, `first_beat` (seconds), `drop` (seconds), `file`, `energy` (`low` | `mid` | `high`), `credit`.
+Registry fields on each track: `bpm`, `first_beat` (seconds), `drop` (seconds), `file`, `energy` (`low` | `mid` | `high`), `style` (`slowed` for half-time phonk), `credit`.
 
 To add a licensed track, either edit `assets/registry.json` or POST it to the local UI. Point `file` at a wav/mp3 you are allowed to use, and put the credit line in `credit`. The description writer copies that line into the YouTube description. The empty entry `your-licensed-phonk` is the template.
 
@@ -112,6 +127,8 @@ To add a licensed track, either edit `assets/registry.json` or POST it to the lo
 
 | Pack | When auto mode picks it | Look |
 | --- | --- | --- |
+| `kyuto-neon` | Underpromotion | Light-on-dark board, cyan punch, readable pieces |
+| `kyuto-dark` | Stalemate trick | Ember board, heavier slam and shake |
 | `phonk-ember` | Queen/rook sacrifice or a mate | Dark red board, gold punch, heavy shake |
 | `void-neon` | King hunt of 3+ checks | Purple board, cyan shockwave |
 | `ice-strike` | Everything else | High-contrast ice board, tighter punch |
